@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus tour dashboard</title>
+  <link rel="stylesheet" href="css/site.css">
+  <style>
+    .hero{background:var(--teal);color:#fff;padding:44px 0 48px}
+    .hero .wrap{display:grid;gap:32px;grid-template-columns:1.1fr 1fr;align-items:center}
+    .hero h1{font-size:clamp(2rem,5vw,3.2rem);margin-bottom:10px}
+    .hero p.lead{color:#cfe0dc;max-width:34ch;margin-bottom:24px}
+    .hero .actions{display:flex;gap:12px;flex-wrap:wrap}
+    .next{background:var(--paper);color:var(--ink);border-radius:10px;padding:24px}
+    .next h2{font-size:.95rem;font-family:var(--sans);font-weight:600;color:var(--muted);margin-bottom:6px}
+    .next .when{font-family:var(--serif);font-size:2rem;line-height:1.1}
+    .next .at{color:var(--muted);margin-bottom:16px}
+    .route{list-style:none;padding:0;margin:0 0 18px;border-left:2px solid var(--line);margin-left:6px}
+    .route li{position:relative;padding:3px 0 3px 18px}
+    .route li::before{content:"";position:absolute;left:-7px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--teal);border:2px solid var(--paper)}
+    .plans{display:grid;gap:10px}
+    .plan{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:grid;gap:10px;grid-template-columns:1fr auto;align-items:center}
+    .plan h3{font-size:1.1rem;margin-bottom:2px}
+    .plan .row-btns{display:flex;gap:8px}
+    .plan.past{opacity:.65}
+    .places{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+    .place{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:16px}
+    .place h3{font-size:1.05rem;margin-bottom:4px}
+    .place p{color:var(--muted);font-size:.93rem;margin-top:8px}
+    footer{padding:40px 0;color:var(--muted);font-size:.9rem}
+    @media (max-width:760px){.hero .wrap{grid-template-columns:1fr}.plan{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="wrap">
+    <a class="brand" href="index.html">Campus tour</a>
+    <nav><a href="index.html" aria-current="page">Dashboard</a><a href="planner.html">Plan a tour</a><a href="tour.html">3D campus</a></nav>
+  </div></header>
+
+  <div class="hero"><div class="wrap">
+    <div>
+      <h1>See the campus before you arrive</h1>
+      <p class="lead">Walk the classrooms in 3D, or plan the stops you want to visit.</p>
+      <div class="actions">
+        <a class="btn" href="tour.html">Start free walk</a>
+        <a class="btn ghost" href="planner.html">Plan a tour</a>
+      </div>
+    </div>
+    <div class="next" id="next"></div>
+  </div></div>
+
+  <main class="wrap">
+    <section>
+      <h2>Your planned tours</h2>
+      <div class="plans" id="plans"></div>
+    </section>
+    <section>
+      <h2>Places on campus</h2>
+      <div class="places" id="places"></div>
+    </section>
+  </main>
+  <footer class="wrap">Plans are saved in this browser only.</footer>
+
+  <script src="js/stops.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const names = p => p.stops.map(id => (Store.stop(id) || {name: id}).name);
+
+    function render() {
+      // Next tour card
+      const n = Store.next(), nextEl = document.getElementById("next");
+      nextEl.innerHTML = n
+        ? `<h2>Next tour${n.name ? ": " + esc(n.name) : ""}</h2>
+           <div class="when">${fmtDate(n)}</div>
+           <div class="at">${fmtTime(n)}</div>
+           <ol class="route">${names(n).map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+           <a class="btn small" href="tour.html?plan=${n.id}">Walk this tour in 3D</a>`
+        : `<h2>Next tour</h2>
+           <div class="when">Nothing planned</div>
+           <p class="at">Pick your stops and a time to see your route here.</p>
+           <a class="btn small" href="planner.html">Plan your first tour</a>`;
+
+      // All plans
+      const now = new Date(), plans = Store.sorted();
+      document.getElementById("plans").innerHTML = plans.length
+        ? plans.map(p => `
+          <div class="plan ${Store.when(p) < now ? "past" : ""}">
+            <div>
+              <h3>${esc(p.name || "Campus tour")} <span class="tag">${Store.when(p) < now ? "Past" : "Upcoming"}</span></h3>
+              <div class="muted">${fmtDate(p)}, ${fmtTime(p)} · ${p.stops.length} stop${p.stops.length === 1 ? "" : "s"}</div>
+              <div class="muted">${names(p).map(esc).join(" → ")}</div>
+            </div>
+            <div class="row-btns">
+              <a class="btn small" href="tour.html?plan=${p.id}">Start in 3D</a>
+              <button class="btn small danger" data-del="${p.id}">Delete</button>
+            </div>
+          </div>`).join("")
+        : `<div class="empty">No tours yet. <a href="planner.html">Plan one</a> and it will show up here.</div>`;
+
+      document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+        if (confirm("Delete this tour plan?")) { Store.remove(Number(b.dataset.del)); render(); }
+      });
+    }
+
+    document.getElementById("places").innerHTML = STOPS.map(s => `
+      <div class="place"><h3>${esc(s.name)}</h3><span class="tag">${esc(s.type)}</span><p>${esc(s.desc)}</p></div>`).join("");
+    render();
+  </script>
+</body>
+</html>

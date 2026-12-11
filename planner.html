@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan a campus tour</title>
+  <link rel="stylesheet" href="css/site.css">
+  <style>
+    .page{padding:32px 0 56px}
+    .page h1{font-size:2.1rem;margin-bottom:6px}
+    .cols{display:grid;gap:24px;grid-template-columns:1.2fr 1fr;margin-top:24px;align-items:start}
+    .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px}
+    .panel h2{font-size:1.2rem;margin-bottom:12px}
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .chip{border:1.5px solid var(--line);background:var(--paper);border-radius:99px;padding:5px 14px;font:inherit;cursor:pointer}
+    .chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+    .stop{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:12px 14px;margin-bottom:8px;font:inherit;cursor:pointer}
+    .stop[aria-pressed=true]{border-color:var(--teal);background:#eef6f4}
+    .stop .box{flex:none;width:20px;height:20px;margin-top:2px;border:2px solid var(--line);border-radius:4px;display:grid;place-items:center;font-size:.8rem;color:#fff}
+    .stop[aria-pressed=true] .box{background:var(--teal);border-color:var(--teal)}
+    .stop small{display:block;color:var(--muted)}
+    #route{list-style:none;padding:0;margin:0 0 6px}
+    #route li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+    #route li:last-child{border-bottom:0}
+    #route .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:.85rem}
+    #route .nm{flex:1}
+    .mini{border:1px solid var(--line);background:#fff;border-radius:5px;width:30px;height:30px;cursor:pointer;font:inherit}
+    label.f{display:block;font-size:.88rem;color:var(--muted);margin:14px 0 4px}
+    input[type=text],input[type=date],input[type=time]{width:100%;padding:9px 10px;border:1.5px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    #msg{margin-top:12px;font-weight:600;min-height:1.5em}
+    .err{color:var(--danger)} .ok{color:#116b4a}
+    @media (max-width:760px){.cols{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="wrap">
+    <a class="brand" href="index.html">Campus tour</a>
+    <nav><a href="index.html">Dashboard</a><a href="planner.html" aria-current="page">Plan a tour</a><a href="tour.html">3D campus</a></nav>
+  </div></header>
+
+  <main class="wrap page">
+    <h1>Plan a tour</h1>
+    <p class="muted">Select stops in the order you want to visit them.</p>
+
+    <div class="cols">
+      <div class="panel">
+        <h2>Places</h2>
+        <div class="chips" id="chips"></div>
+        <div id="stopList"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Your route</h2>
+        <ol id="route"></ol>
+        <div id="routeEmpty" class="empty">No stops yet. Select a place to start your route.</div>
+
+        <label class="f" for="name">Tour name (optional)</label>
+        <input type="text" id="name" maxlength="40" placeholder="e.g. Parents’ visit">
+        <div class="two">
+          <div><label class="f" for="date">Date</label><input type="date" id="date"></div>
+          <div><label class="f" for="time">Time</label><input type="time" id="time" value="10:00"></div>
+        </div>
+        <p style="margin-top:16px"><button class="btn" id="saveBtn">Save tour</button></p>
+        <p id="msg" role="status"></p>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/stops.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    let selected = [];            // stop ids, in visiting order
+    let filter = "All";
+
+    const el = id => document.getElementById(id);
+    const types = ["All", ...new Set(STOPS.map(s => s.type))];
+
+    function renderChips() {
+      el("chips").innerHTML = types.map(t =>
+        `<button class="chip" aria-pressed="${t === filter}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+      el("chips").querySelectorAll(".chip").forEach(b => b.onclick = () => { filter = b.dataset.t; renderChips(); renderStops(); });
+    }
+
+    function renderStops() {
+      el("stopList").innerHTML = STOPS.filter(s => filter === "All" || s.type === filter).map(s => {
+        const on = selected.includes(s.id);
+        return `<button class="stop" aria-pressed="${on}" data-id="${s.id}">
+          <span class="box">${on ? "✓" : ""}</span>
+          <span><strong>${esc(s.name)}</strong> <span class="tag">${esc(s.type)}</span><small>${esc(s.desc)}</small></span>
+        </button>`;
+      }).join("");
+      el("stopList").querySelectorAll(".stop").forEach(b => b.onclick = () => {
+        const id = b.dataset.id;
+        selected = selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id];
+        renderStops(); renderRoute();
+      });
+    }
+
+    function renderRoute() {
+      el("routeEmpty").hidden = selected.length > 0;
+      el("route").innerHTML = selected.map((id, i) => `
+        <li><span class="n">${i + 1}</span><span class="nm">${esc(Store.stop(id).name)}</span>
+          <button class="mini" data-up="${i}" aria-label="Move up" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button class="mini" data-down="${i}" aria-label="Move down" ${i === selected.length - 1 ? "disabled" : ""}>↓</button>
+          <button class="mini" data-rm="${i}" aria-label="Remove">×</button></li>`).join("");
+      const swap = (a, b) => { [selected[a], selected[b]] = [selected[b], selected[a]]; renderRoute(); };
+      el("route").querySelectorAll("[data-up]").forEach(b => b.onclick = () => swap(+b.dataset.up, +b.dataset.up - 1));
+      el("route").querySelectorAll("[data-down]").forEach(b => b.onclick = () => swap(+b.dataset.down, +b.dataset.down + 1));
+      el("route").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { selected.splice(+b.dataset.rm, 1); renderStops(); renderRoute(); });
+    }
+
+    // Today's date in the visitor's own timezone (toISOString would use UTC)
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    el("date").min = today; el("date").value = today;
+
+    el("saveBtn").onclick = () => {
+      const say = (t, c) => { el("msg").textContent = t; el("msg").className = c; };
+      if (!selected.length) return say("Select at least one stop.", "err");
+      if (!el("date").value || !el("time").value) return say("Choose a date and time.", "err");
+      const ok = Store.add({
+        id: Date.now(), name: el("name").value.trim(),
+        date: el("date").value, time: el("time").value, stops: selected
+      });
+      if (!ok) return say("Couldn’t save. Check that your browser allows local storage.", "err");
+      say("Tour saved. Going to your dashboard…", "ok");
+      setTimeout(() => location.href = "index.html", 900);
+    };
+
+    renderChips(); renderStops(); renderRoute();
+  </script>
+</body>
+</html>
