@@ -1,5 +1,6 @@
 # Stride — Campus Tour Planner
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20the%20Site-f0a500?style=for-the-badge&logo=githubpages&logoColor=white)](https://tushar700.github.io/Virtual-Campus-Tour-Planner/)
 ![Stride](https://img.shields.io/badge/Stride-Campus%20Tour%20Planner-0f3d3e?style=for-the-badge)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![Unity](https://img.shields.io/badge/Unity-WebGL-000000?style=for-the-badge&logo=unity&logoColor=white)
@@ -10,6 +11,12 @@
 > A smart campus tour planner that models the campus as a **graph** and routes visitors with **Dijkstra's algorithm**, including **step-free paths** for accessibility. Visitors pick stops, see the route on an interactive 3D map, and then walk it in a 3D Unity campus.
 
 <p align="center">
+  <a href="https://tushar700.github.io/Virtual-Campus-Tour-Planner/"><b>Open the live site</b></a> &nbsp;|&nbsp;
+  <a href="https://tushar700.github.io/Virtual-Campus-Tour-Planner/planner.html">Plan a tour</a> &nbsp;|&nbsp;
+  <a href="https://tushar700.github.io/Virtual-Campus-Tour-Planner/tour.html">3D campus walk</a>
+</p>
+
+<p align="center">
   <img src="docs/banner.svg" alt="Stride, campus tour planner" width="100%">
 </p>
 
@@ -17,22 +24,24 @@
 
 ## Table of Contents
 
-- [Overview](#-overview)
-- [Features](#-features)
-- [Project Architecture](#-project-architecture)
-- [How the Routing Engine Works](#-how-the-routing-engine-works)
-- [Tech Stack](#-tech-stack)
-- [Data Model](#-data-model)
-- [Module API](#-module-api)
-- [Setup & Installation](#-setup--installation)
-- [Customise for Your Campus](#-customise-for-your-campus)
-- [Unity Integration](#-unity-integration)
-- [Deployment](#-deployment)
-- [Troubleshooting](#-troubleshooting)
-- [Scope & Future Work](#-scope--future-work)
-- [Author](#-author)
+- [Overview](#overview)
+- [Features](#features)
+- [Project Architecture](#project-architecture)
+- [How the Routing Engine Works](#how-the-routing-engine-works)
+- [Tech Stack](#tech-stack)
+- [Data Model](#data-model)
+- [Module API](#module-api)
+- [Setup & Installation](#setup-installation)
+- [Customise for Your Campus](#customise-for-your-campus)
+- [Unity Integration](#unity-integration)
+- [Deployment](#deployment)
+- [Troubleshooting](#troubleshooting)
+- [Scope & Future Work](#scope-future-work)
+- [Author](#author)
 
 ---
+
+<a id="overview"></a>
 
 ## Overview
 
@@ -50,15 +59,17 @@ Stride solves the problem of **getting lost and wasting time** on a campus visit
 
 ---
 
-##  Features
+<a id="features"></a>
 
-###  Routing Engine
+## Features
+
+### Routing Engine
 - Shortest paths with **Dijkstra + binary min-heap**, O((V + E) log V)
 - **Step-free mode** that skips stairs, and refuses to save a plan with no accessible path
 - **Shortest order** button that reorders your stops to cut total walking distance
 - Distance and walking-time estimate for every tour
 
-###  Interactive 3D Map
+### Interactive 3D Map
 - Built with Three.js, bundled in the project (no install, no build step)
 - **Click a tower** to add or remove a stop, **hover** for details, **drag** to rotate, **scroll** to zoom
 - Chosen stops grow taller, show their visit order and get a pulsing ring
@@ -66,19 +77,21 @@ Stride solves the problem of **getting lost and wasting time** on a campus visit
 - **Fly the route**: a chase camera follows a glowing walker along your path
 - Same graph also drawn in 2D, switchable with a tab
 
-###  Tour Planning
+### Tour Planning
 - Pick stops in the order you want to visit them, reorder or remove with one click
 - Choose a date and time, give the tour a name
 - Dashboard shows your **next tour**, all saved plans and every place on campus
 
-###  3D Campus Walk-through
+### 3D Campus Walk-through
 - Your Unity WebGL campus, embedded in `tour.html`
 - Guidance bar: "Stop 2 of 4: Library" with directions for each leg
 - Optional Unity script moves the player and draws the route in the 3D scene
 
 ---
 
-##  Project Architecture
+<a id="project-architecture"></a>
+
+## Project Architecture
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────┐
@@ -152,7 +165,9 @@ stride/
 
 ---
 
-##  How the Routing Engine Works
+<a id="how-the-routing-engine-works"></a>
+
+## How the Routing Engine Works
 
 ### Step 1 — Model the Campus as a Graph
 Every place someone can stand is a **node**. Every walkable path is an **edge** with a weight in metres. Stairs are edges flagged `accessible: false`.
@@ -211,7 +226,9 @@ Walking time is estimated at **80 metres per minute**.
 
 ---
 
-##  Tech Stack
+<a id="tech-stack"></a>
+
+## Tech Stack
 
 ### Frontend
 | Technology | Purpose |
@@ -234,7 +251,9 @@ Walking time is estimated at **80 metres per minute**.
 
 ---
 
-##  Data Model
+<a id="data-model"></a>
+
+## Data Model
 
 ### Tour plan (saved in `localStorage` under `tourPlans`)
 ```js
@@ -268,7 +287,9 @@ EDGES   [from, to, options]
 
 ---
 
-##  Module API
+<a id="module-api"></a>
+
+## Module API
 
 ### Routing engine (`js/routing.js`)
 
@@ -305,7 +326,9 @@ planRoute(["main-gate", "library"], { accessibleOnly: true });
 
 ---
 
-##  Setup & Installation
+<a id="setup-installation"></a>
+
+## Setup & Installation
 
 ### Prerequisites
 - Python 3 (only for a local web server)
@@ -316,8 +339,8 @@ No `npm install` and no build step are needed.
 
 ### 1. Get the Project
 ```bash
-git clone https://github.com/YOUR_USERNAME/stride.git
-cd stride
+git clone https://github.com/Tushar700/Virtual-Campus-Tour-Planner.git
+cd Virtual-Campus-Tour-Planner
 ```
 
 ### 2. Add Your Unity Build
@@ -337,7 +360,9 @@ Go to `http://localhost:8000`.
 
 ---
 
-##  Customise for Your Campus
+<a id="customise-for-your-campus"></a>
+
+## Customise for Your Campus
 
 Two files describe your campus. Routes, the 2D map, the 3D map and distances all update from them.
 
@@ -353,7 +378,9 @@ The sample data is a placeholder. Replace it with your real campus map.
 
 ---
 
-##  Unity Integration
+<a id="unity-integration"></a>
+
+## Unity Integration
 
 Without this step, `tour.html` still works as a stop-by-stop guide. With it, the 3D scene follows the tour.
 
@@ -364,9 +391,13 @@ Without this step, `tour.html` still works as a stop-by-stop guide. With it, the
 
 ---
 
-##  Deployment
+<a id="deployment"></a>
+
+## Deployment
 
 Stride is a static site, so any static host works (GitHub Pages, Netlify, Vercel).
+
+**Live site:** [https://tushar700.github.io/Virtual-Campus-Tour-Planner/](https://tushar700.github.io/Virtual-Campus-Tour-Planner/)
 
 1. Push the project to GitHub, including `Build/` and `js/vendor/`.
 2. Enable the host (for example **Settings → Pages** on GitHub).
@@ -376,7 +407,9 @@ Stride is a static site, so any static host works (GitHub Pages, Netlify, Vercel
 
 ---
 
-##  Troubleshooting
+<a id="troubleshooting"></a>
+
+## Troubleshooting
 
 | Problem | Likely cause and fix |
 |---------|---------------------|
@@ -389,16 +422,18 @@ Stride is a static site, so any static host works (GitHub Pages, Netlify, Vercel
 
 ---
 
-##  Scope & Future Work
+<a id="scope-future-work"></a>
+
+## Scope & Future Work
 
 ### Current Scope
-- ✅ Campus modelled as a weighted graph
-- ✅ Dijkstra with a binary min-heap
-- ✅ Step-free (accessible) routing
-- ✅ Multi-stop tours with a stop-ordering heuristic
-- ✅ Interactive 3D map with fly-through, plus a 2D map
-- ✅ Tour dashboard and saved plans
-- ✅ Unity 3D campus walk-through with guidance
+- [x] Campus modelled as a weighted graph
+- [x] Dijkstra with a binary min-heap
+- [x] Step-free (accessible) routing
+- [x] Multi-stop tours with a stop-ordering heuristic
+- [x] Interactive 3D map with fly-through, plus a 2D map
+- [x] Tour dashboard and saved plans
+- [x] Unity 3D campus walk-through with guidance
 
 ### Future Enhancements
 | Feature | Description | Priority |
@@ -419,7 +454,9 @@ Stride is a static site, so any static host works (GitHub Pages, Netlify, Vercel
 
 ---
 
-##  Author
+<a id="author"></a>
+
+## Author
 
 | Name | Role |
 |------|------|
@@ -430,10 +467,10 @@ Stride is a static site, so any static host works (GitHub Pages, Netlify, Vercel
 
 ---
 
-##  License
+## License
 
 Three.js is used under the MIT licence (see `js/vendor/THREE-LICENSE.txt`). This project is built for educational purposes.
 
 ---
 
-
+<p align="center">Stride, a campus tour planner</p>
