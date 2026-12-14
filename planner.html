@@ -33,6 +33,8 @@
     .opts{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
     .opts label{display:flex;gap:8px;align-items:center}
     #map{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;margin-top:12px}
+    #map3d{position:relative;height:480px;border:1px solid var(--line);border-radius:8px;margin-top:12px;overflow:hidden}
+    #map3d[hidden]{display:none}
     #summary ul{margin:8px 0 0 18px;color:var(--muted)}
     @media (max-width:760px){.cols{grid-template-columns:1fr}}
   </style>
@@ -77,8 +79,13 @@
     <div class="panel" style="margin-top:24px">
       <h2>Route preview</h2>
       <div id="summary" class="muted">Select two or more stops to see the walking route.</div>
+      <div class="chips" style="margin:14px 0 0">
+        <button class="chip" id="t2d" aria-pressed="true">2D map</button>
+        <button class="chip" id="t3d" aria-pressed="false">3D map</button>
+      </div>
       <svg id="map" viewBox="0 0 560 380" role="img" aria-label="Campus map with your route highlighted"></svg>
-      <p class="muted" style="margin-top:8px;font-size:.9rem">Orange is your route. Dashed lines are stairs.</p>
+      <div id="map3d" hidden></div>
+      <p class="muted" style="margin-top:8px;font-size:.9rem">Orange is your route. Dashed lines (2D) and red steps (3D) are stairs. In 3D, click towers to build your tour, drag to rotate and scroll to zoom.</p>
     </div>
   </main>
 
@@ -131,12 +138,23 @@
     function opts() { return { accessibleOnly: el("acc").checked }; }
     function updatePreview() {
       const r = selected.length > 1 ? planRoute(selected, opts()) : null;
-      drawMap(el("map"), r && r.ok ? r.nodes : []);
+      window.selectedStops = selected.slice();
+      window.lastRoute = r && r.ok ? r.nodes : [];
+      drawMap(el("map"), window.lastRoute);
+      if (window.drawMap3D) drawMap3D(window.lastRoute);
       el("summary").innerHTML = !r ? "Select two or more stops to see the walking route."
         : !r.ok ? `<span class="err">No ${el("acc").checked ? "step-free " : ""}path from ${esc(labelOf(r.from))} to ${esc(labelOf(r.to))}.</span>`
         : `<strong style="color:var(--ink)">${Math.round(r.total)} m</strong>, about ${Math.max(1, Math.round(r.total / 80))} min on foot
            <ul>${r.legs.map(l => `<li>${esc(labelOf(l.from))} to ${esc(labelOf(l.to))}: ${Math.round(l.distance)} m via ${l.path.slice(1, -1).map(labelOf).map(esc).join(", ") || "direct path"}</li>`).join("")}</ul>`;
     }
+    window.toggleStop = id => { selected = selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id]; renderStops(); renderRoute(); };
+    function showMap(three) {
+      el("map").hidden = three; el("map3d").hidden = !three;
+      el("t2d").setAttribute("aria-pressed", !three); el("t3d").setAttribute("aria-pressed", three);
+      if (three && !window.drawMap3D) el("map3d").innerHTML = '<p class="empty" style="margin:16px">The 3D map couldn’t load. Open the site through a local server (for example <b>python -m http.server 8000</b> then http://localhost:8000), not by double-clicking the file.</p>';
+    }
+    el("t2d").onclick = () => showMap(false);
+    el("t3d").onclick = () => showMap(true);
     el("acc").onchange = updatePreview;
     el("optBtn").onclick = () => { selected = optimizeOrder(selected, opts()); renderRoute(); };
 
@@ -162,5 +180,7 @@
 
     renderChips(); renderStops(); renderRoute();
   </script>
+  <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js","three/addons/":"./js/vendor/addons/"}}</script>
+  <script type="module" src="js/map3d.js"></script>
 </body>
 </html>
