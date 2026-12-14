@@ -30,6 +30,10 @@
     .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     #msg{margin-top:12px;font-weight:600;min-height:1.5em}
     .err{color:var(--danger)} .ok{color:#116b4a}
+    .opts{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+    .opts label{display:flex;gap:8px;align-items:center}
+    #map{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;margin-top:12px}
+    #summary ul{margin:8px 0 0 18px;color:var(--muted)}
     @media (max-width:760px){.cols{grid-template-columns:1fr}}
   </style>
 </head>
@@ -54,6 +58,10 @@
         <h2>Your route</h2>
         <ol id="route"></ol>
         <div id="routeEmpty" class="empty">No stops yet. Select a place to start your route.</div>
+        <div class="opts">
+          <label><input type="checkbox" id="acc"> Step-free routes only</label>
+          <button class="btn ghost small" id="optBtn" type="button">Shortest order</button>
+        </div>
 
         <label class="f" for="name">Tour name (optional)</label>
         <input type="text" id="name" maxlength="40" placeholder="e.g. Parents’ visit">
@@ -65,10 +73,19 @@
         <p id="msg" role="status"></p>
       </div>
     </div>
+
+    <div class="panel" style="margin-top:24px">
+      <h2>Route preview</h2>
+      <div id="summary" class="muted">Select two or more stops to see the walking route.</div>
+      <svg id="map" viewBox="0 0 560 380" role="img" aria-label="Campus map with your route highlighted"></svg>
+      <p class="muted" style="margin-top:8px;font-size:.9rem">Orange is your route. Dashed lines are stairs.</p>
+    </div>
   </main>
 
   <script src="js/stops.js"></script>
+  <script src="js/graph.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/routing.js"></script>
   <script>
     let selected = [];            // stop ids, in visiting order
     let filter = "All";
@@ -108,7 +125,20 @@
       el("route").querySelectorAll("[data-up]").forEach(b => b.onclick = () => swap(+b.dataset.up, +b.dataset.up - 1));
       el("route").querySelectorAll("[data-down]").forEach(b => b.onclick = () => swap(+b.dataset.down, +b.dataset.down + 1));
       el("route").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { selected.splice(+b.dataset.rm, 1); renderStops(); renderRoute(); });
+      updatePreview();
     }
+
+    function opts() { return { accessibleOnly: el("acc").checked }; }
+    function updatePreview() {
+      const r = selected.length > 1 ? planRoute(selected, opts()) : null;
+      drawMap(el("map"), r && r.ok ? r.nodes : []);
+      el("summary").innerHTML = !r ? "Select two or more stops to see the walking route."
+        : !r.ok ? `<span class="err">No ${el("acc").checked ? "step-free " : ""}path from ${esc(labelOf(r.from))} to ${esc(labelOf(r.to))}.</span>`
+        : `<strong style="color:var(--ink)">${Math.round(r.total)} m</strong>, about ${Math.max(1, Math.round(r.total / 80))} min on foot
+           <ul>${r.legs.map(l => `<li>${esc(labelOf(l.from))} to ${esc(labelOf(l.to))}: ${Math.round(l.distance)} m via ${l.path.slice(1, -1).map(labelOf).map(esc).join(", ") || "direct path"}</li>`).join("")}</ul>`;
+    }
+    el("acc").onchange = updatePreview;
+    el("optBtn").onclick = () => { selected = optimizeOrder(selected, opts()); renderRoute(); };
 
     // Today's date in the visitor's own timezone (toISOString would use UTC)
     const d = new Date();
@@ -119,9 +149,11 @@
       const say = (t, c) => { el("msg").textContent = t; el("msg").className = c; };
       if (!selected.length) return say("Select at least one stop.", "err");
       if (!el("date").value || !el("time").value) return say("Choose a date and time.", "err");
+      const r = planRoute(selected, opts());
+      if (!r.ok) return say("No path from " + labelOf(r.from) + " to " + labelOf(r.to) + ". Change the stops or allow stairs.", "err");
       const ok = Store.add({
         id: Date.now(), name: el("name").value.trim(),
-        date: el("date").value, time: el("time").value, stops: selected
+        date: el("date").value, time: el("time").value, stops: selected, accessible: el("acc").checked
       });
       if (!ok) return say("Couldn’t save. Check that your browser allows local storage.", "err");
       say("Tour saved. Going to your dashboard…", "ok");

@@ -62,8 +62,12 @@
   <footer class="wrap">Plans are saved in this browser only.</footer>
 
   <script src="js/stops.js"></script>
+  <script src="js/graph.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/routing.js"></script>
   <script>
+    const dist = p => { const r = planRoute(p.stops, { accessibleOnly: !!p.accessible });
+      return r.ok ? ` · ${Math.round(r.total)} m${p.accessible ? " · step-free" : ""}` : ""; };
     const names = p => p.stops.map(id => (Store.stop(id) || {name: id}).name);
 
     function render() {
@@ -72,7 +76,7 @@
       nextEl.innerHTML = n
         ? `<h2>Next tour${n.name ? ": " + esc(n.name) : ""}</h2>
            <div class="when">${fmtDate(n)}</div>
-           <div class="at">${fmtTime(n)}</div>
+           <div class="at">${fmtTime(n)}${dist(n)}</div>
            <ol class="route">${names(n).map(s => `<li>${esc(s)}</li>`).join("")}</ol>
            <a class="btn small" href="tour.html?plan=${n.id}">Walk this tour in 3D</a>`
         : `<h2>Next tour</h2>
@@ -87,7 +91,7 @@
           <div class="plan ${Store.when(p) < now ? "past" : ""}">
             <div>
               <h3>${esc(p.name || "Campus tour")} <span class="tag">${Store.when(p) < now ? "Past" : "Upcoming"}</span></h3>
-              <div class="muted">${fmtDate(p)}, ${fmtTime(p)} · ${p.stops.length} stop${p.stops.length === 1 ? "" : "s"}</div>
+              <div class="muted">${fmtDate(p)}, ${fmtTime(p)} · ${p.stops.length} stop${p.stops.length === 1 ? "" : "s"}${dist(p)}</div>
               <div class="muted">${names(p).map(esc).join(" → ")}</div>
             </div>
             <div class="row-btns">

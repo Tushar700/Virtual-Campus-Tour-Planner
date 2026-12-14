@@ -23,6 +23,7 @@
       <span id="tour-controls" hidden>
         <button id="prev">Previous stop</button>
         <button id="next">Next stop</button>
+        <button id="jump">Teleport to stop</button>
       </span>
     </div>
     <div style="height:48px"></div>
@@ -43,30 +44,40 @@
     </div>
     <script src="js/stops.js"></script>
     <script src="js/store.js"></script>
+    <script src="js/graph.js"></script>
+    <script src="js/routing.js"></script>
     <script>
       // ---- Tour guidance (reads ?plan=ID from the dashboard) ----
-      var tourReady = false, tourStops = [], tourIndex = 0;
+      var tourReady = false, tourStops = [], tourIndex = 0, tourRoute = null;
       var plan = Store.get(new URLSearchParams(location.search).get("plan"));
       if (plan) {
         tourStops = plan.stops.map(function (id) { return Store.stop(id); }).filter(Boolean);
+        tourRoute = planRoute(plan.stops, { accessibleOnly: !!plan.accessible });
         document.getElementById("tour-controls").hidden = false;
       }
+      function legInto(i) { return (tourRoute && tourRoute.ok && i > 0) ? tourRoute.legs[i - 1] : null; }
       function renderTourBar() {
         if (!tourStops.length) return;
-        var s = tourStops[tourIndex];
+        var s = tourStops[tourIndex], leg = legInto(tourIndex);
+        var how = leg ? "<br><small>Walk " + Math.round(leg.distance) + " m" + (plan.accessible ? " (step-free)" : "") + ": " +
+          leg.path.map(function (id) { return esc(labelOf(id)); }).join(" → ") + "</small>" : "";
         document.getElementById("tour-info").innerHTML =
-          "<strong>Stop " + (tourIndex + 1) + " of " + tourStops.length + ": " + esc(s.name) + "</strong><br><small>" + esc(s.desc) + "</small>";
+          "<strong>Stop " + (tourIndex + 1) + " of " + tourStops.length + ": " + esc(s.name) + "</strong>" + how + "<br><small>" + esc(s.desc) + "</small>";
         document.getElementById("prev").disabled = tourIndex === 0;
         document.getElementById("next").disabled = tourIndex === tourStops.length - 1;
       }
-      function goToCurrentStop() {
+      // These calls need the optional TourManager script in Unity; they are safely ignored without it.
+      function sendUnity(method, arg) { if (!tourReady) return; try { window.unityInstance.SendMessage("TourManager", method, arg); } catch (e) {} }
+      function showStop(teleport) {
         renderTourBar();
-        if (!tourReady || !tourStops.length) return;
-        // Needs the optional TourManager script in Unity; safely ignored if it is missing.
-        try { window.unityInstance.SendMessage("TourManager", "GoToStop", tourStops[tourIndex].id); } catch (e) {}
+        if (!tourStops.length) return;
+        var leg = legInto(tourIndex);
+        sendUnity("ShowRoute", leg ? leg.path.join(",") : "");
+        if (teleport || tourIndex === 0) sendUnity("GoToStop", tourStops[tourIndex].id);
       }
-      document.getElementById("prev").onclick = function () { if (tourIndex > 0) { tourIndex--; goToCurrentStop(); } };
-      document.getElementById("next").onclick = function () { if (tourIndex < tourStops.length - 1) { tourIndex++; goToCurrentStop(); } };
+      document.getElementById("prev").onclick = function () { if (tourIndex > 0) { tourIndex--; showStop(false); } };
+      document.getElementById("next").onclick = function () { if (tourIndex < tourStops.length - 1) { tourIndex++; showStop(false); } };
+      document.getElementById("jump").onclick = function () { showStop(true); };
       renderTourBar();
 
       var canvas = document.querySelector("#unity-canvas");
@@ -162,7 +173,7 @@
           document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
               }).then((unityInstance) => {
                 window.unityInstance = unityInstance;
-                tourReady = true; goToCurrentStop();
+                tourReady = true; showStop(false);
                 document.querySelector("#unity-loading-bar").style.display = "none";
                 document.querySelector("#unity-fullscreen-button").onclick = () => {
                   unityInstance.SetFullscreen(1);
