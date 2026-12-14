@@ -106,12 +106,21 @@
       el("chips").querySelectorAll(".chip").forEach(b => b.onclick = () => { filter = b.dataset.t; renderChips(); renderStops(); });
     }
 
+    // Walking distance from the last chosen stop to a place not yet chosen
+    function fromLast(id) {
+      const last = selected[selected.length - 1];
+      if (!last || selected.includes(id)) return "";
+      const r = shortestPath(last, id, opts());
+      const text = r ? `${Math.round(r.distance)} m from ${labelOf(last)}` : `No step-free path from ${labelOf(last)}`;
+      return `<small><b>${esc(text)}</b></small>`;
+    }
+
     function renderStops() {
       el("stopList").innerHTML = STOPS.filter(s => filter === "All" || s.type === filter).map(s => {
         const on = selected.includes(s.id);
         return `<button class="stop" aria-pressed="${on}" data-id="${s.id}">
           <span class="box">${on ? "✓" : ""}</span>
-          <span><strong>${esc(s.name)}</strong> <span class="tag">${esc(s.type)}</span><small>${esc(s.desc)}</small></span>
+          <span><strong>${esc(s.name)}</strong> <span class="tag">${esc(s.type)}</span><small>${esc(s.desc)}</small>${fromLast(s.id)}</span>
         </button>`;
       }).join("");
       el("stopList").querySelectorAll(".stop").forEach(b => b.onclick = () => {
@@ -137,6 +146,7 @@
 
     function opts() { return { accessibleOnly: el("acc").checked }; }
     function updatePreview() {
+      renderStops();   // keeps "distance from last stop" current
       const r = selected.length > 1 ? planRoute(selected, opts()) : null;
       window.selectedStops = selected.slice();
       window.lastRoute = r && r.ok ? r.nodes : [];
@@ -178,7 +188,14 @@
       setTimeout(() => location.href = "index.html", 900);
     };
 
+    // Opened from the dashboard (?plan=ID): load that tour and show it on the 3D map
+    const saved = Store.get(new URLSearchParams(location.search).get("plan"));
+    if (saved) { selected = saved.stops.slice(); el("acc").checked = !!saved.accessible; }
+
     renderChips(); renderStops(); renderRoute();
+
+    // "load" fires after map3d.js has run, so the 3D map is ready
+    if (saved) addEventListener("load", () => { showMap(true); el("t3d").closest(".panel").scrollIntoView(); });
   </script>
   <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js","three/addons/":"./js/vendor/addons/"}}</script>
   <script type="module" src="js/map3d.js"></script>

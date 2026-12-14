@@ -11,6 +11,10 @@ EDGES.forEach(([a, b, o = {}]) => {
   ADJ[b].push({ to: a, ...e });
 });
 
+function edgeLength(a, b) {                  // metres along one direct path
+  return Math.round(ADJ[a].find(e => e.to === b).w);
+}
+
 function labelOf(id) {
   const s = STOPS.find(x => x.id === id);
   return s ? s.name : (NODE[id] && NODE[id].label) || id;
@@ -108,6 +112,9 @@ function drawMap(svg, routeNodes) {
   let h = "";
   EDGES.forEach(([a, b, o]) => { if (!hot.has([a, b].sort().join("|"))) h += line(a, b, o, false); });
   EDGES.forEach(([a, b, o]) => { if (hot.has([a, b].sort().join("|"))) h += line(a, b, o, true); });
+  EDGES.forEach(([a, b]) => {                 // distance label at the middle of each path
+    h += `<text x="${(NODE[a].x + NODE[b].x) / 2}" y="${(NODE[a].y + NODE[b].y) / 2 + 4}" text-anchor="middle" font-size="11" fill="#40524f" stroke="#fff" stroke-width="4" paint-order="stroke">${edgeLength(a, b)} m</text>`;
+  });
   NODES.forEach(n => {
     const stop = !n.junction;
     h += `<circle cx="${n.x}" cy="${n.y}" r="${stop ? 10 : 5}" fill="${stop ? (onRoute.has(n.id) ? "#0f3d3e" : "#fff") : "#9db3ae"}" stroke="#0f3d3e" stroke-width="2.5"/>`;

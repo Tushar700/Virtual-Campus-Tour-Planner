@@ -77,6 +77,15 @@ function update(routeNodes = []) {
     else seg(P(NODE[a]), P(NODE[b]), 0.07, 0x9db3ae, 0.07);
   });
 
+  EDGES.forEach(([a, b]) => {
+    const div = document.createElement("div");
+    div.textContent = edgeLength(a, b) + " m";
+    div.style.cssText = "font:11px system-ui;color:#40524f;background:rgba(255,255,255,.8);padding:0 4px;border-radius:3px";
+    const o = new CSS2DObject(div);
+    o.position.copy(P(NODE[a])).lerp(P(NODE[b]), 0.5).setY(0.55);
+    world.add(o);
+  });
+
   NODES.forEach(n => {
     const p = P(n);
     if (n.junction) {

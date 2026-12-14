@@ -61,8 +61,13 @@
         var s = tourStops[tourIndex], leg = legInto(tourIndex);
         var how = leg ? "<br><small>Walk " + Math.round(leg.distance) + " m" + (plan.accessible ? " (step-free)" : "") + ": " +
           leg.path.map(function (id) { return esc(labelOf(id)); }).join(" → ") + "</small>" : "";
+        var far = "";
+        if (tourRoute && tourRoute.ok && tourStops.length > 1) {
+          var left = tourRoute.legs.slice(tourIndex).reduce(function (sum, l) { return sum + l.distance; }, 0);
+          far = " · Total " + Math.round(tourRoute.total) + " m · " + Math.round(left) + " m remaining";
+        }
         document.getElementById("tour-info").innerHTML =
-          "<strong>Stop " + (tourIndex + 1) + " of " + tourStops.length + ": " + esc(s.name) + "</strong>" + how + "<br><small>" + esc(s.desc) + "</small>";
+          "<strong>Stop " + (tourIndex + 1) + " of " + tourStops.length + ": " + esc(s.name) + "</strong>" + far + how + "<br><small>" + esc(s.desc) + "</small>";
         document.getElementById("prev").disabled = tourIndex === 0;
         document.getElementById("next").disabled = tourIndex === tourStops.length - 1;
       }
